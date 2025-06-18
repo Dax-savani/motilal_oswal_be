@@ -1,46 +1,53 @@
-require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
 const { totp } = require('otplib');
+const mongoose = require('mongoose');
+const User = require('./models/User');
 
+require('dotenv').config();
 const app = express();
 
-const {
-    API_KEY,
-    TOTP_SECRET,
-    LOGIN_URL,
-    PORT = 3000,
-} = process.env;
+const { API_KEY, TOTP_SECRET, LOGIN_URL, MONGO_URI } = process.env;
 
-const generateOTP = () => {
-    return totp.generate(TOTP_SECRET);
-};
+// MongoDB connection
+mongoose.connect(MONGO_URI).then(() => console.log('MongoDB Connected'));
 
-app.get('/login', async (req, res) => {
+// TOTP generator
+const generateOTP = () => totp.generate(TOTP_SECRET);
+
+app.post('/login', async (req, res) => {
     try {
         const otp = generateOTP();
 
-        const response = await axios.post(
-            LOGIN_URL,
-            {
-                apiKey: API_KEY,
-                totp: otp
-            },
-            {
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            }
-        );
+        const response = await axios.post(LOGIN_URL, {
+            apiKey: API_KEY,
+            totp: otp
+        }, {
+            headers: { 'Content-Type': 'application/json' }
+        });
 
         const data = response.data;
-        res.send(`Login successful. Response: ${JSON.stringify(data)}`);
+
+        // Store or update user in MongoDB
+        const user = await User.findOneAndUpdate(
+            { clientCode: data.clientCode },
+            {
+                clientCode: data.clientCode,
+                sessionToken: data.token,
+                loginAt: new Date(),
+                name: data.name || '',
+                email: data.email || '',
+                phone: data.mobile || ''
+            },
+            { upsert: true, new: true }
+        );
+
+        res.json({ success: true, user });
+
     } catch (err) {
         console.error('Login failed:', err.response?.data || err.message);
-        res.status(500).send('Login failed. See console for details.');
+        res.status(500).json({ success: false, message: 'Login failed.' });
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-});
+app.listen(8080, () => console.log('Server running on http://localhost:8080'));
