@@ -1,35 +1,30 @@
 require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
+const { totp } = require('otplib');
+
 const app = express();
 
 const {
-    CLIENT_ID,
-    CLIENT_SECRET,
-    REDIRECT_URI,
-    AUTH_URL,
-    TOKEN_URL,
+    API_KEY,
+    TOTP_SECRET,
+    LOGIN_URL,
+    PORT = 3000,
 } = process.env;
 
-// Step 1: Redirect user to Motilal Login
-app.get('/login', (req, res) => {
-    const loginUrl = `${AUTH_URL}?response_type=code&client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}`;
-    res.redirect(loginUrl);
-});
+const generateOTP = () => {
+    return totp.generate(TOTP_SECRET);
+};
 
-// Step 2: Callback URL – Exchange code for token
-app.get('/callback', async (req, res) => {
-    const { code } = req.query;
-
+app.get('/login', async (req, res) => {
     try {
+        const otp = generateOTP();
+
         const response = await axios.post(
-            TOKEN_URL,
+            LOGIN_URL,
             {
-                grant_type: 'authorization_code',
-                code,
-                redirect_uri: REDIRECT_URI,
-                client_id: CLIENT_ID,
-                client_secret: CLIENT_SECRET,
+                apiKey: API_KEY,
+                totp: otp
             },
             {
                 headers: {
@@ -38,15 +33,14 @@ app.get('/callback', async (req, res) => {
             }
         );
 
-        const accessToken = response.data.access_token;
-        res.send(`Login successful. Access Token: ${accessToken}`);
+        const data = response.data;
+        res.send(`Login successful. Response: ${JSON.stringify(data)}`);
     } catch (err) {
-        console.error('Token exchange failed:', err.response?.data || err.message);
-        res.status(500).send('Login failed.');
+        console.error('Login failed:', err.response?.data || err.message);
+        res.status(500).send('Login failed. See console for details.');
     }
 });
 
-// Run server
-app.listen(3000, () => {
-    console.log('Server running at http://localhost:3000');
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
 });
