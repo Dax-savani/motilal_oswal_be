@@ -3,7 +3,7 @@ const User = require('../models/User');
 const { API_KEY, REDIRECT_URL, PROFILE_API } = process.env;
 
 exports.redirectToMotilal = (req, res) => {
-    const url = `https://uattrade.motilaloswaluat.com/OpenAPI/Login.aspx?apikey=${API_KEY}`;
+    const url = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${API_KEY}`;
     res.redirect(url);
 };
 
