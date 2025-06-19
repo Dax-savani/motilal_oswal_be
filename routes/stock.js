@@ -6,7 +6,7 @@ const {
     getStockById,
     updateStock,
     deleteStock, confirmStockOrder
-} = require('../controller/stock');
+} = require('../controllers/stock');
 const {authMiddleware} = require("../middleware/auth");
 
 
