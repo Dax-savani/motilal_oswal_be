@@ -13,8 +13,12 @@ const transporter = nodemailer.createTransport({
 
 exports.selectRefUser = async (req, res) => {
     try {
-        const { refUserClientCode } = req.body;
+        const { refUserClientCode ,email} = req.body;
         const userId = req.user.id;
+
+        if (!refUserClientCode || !email) {
+            return res.status(400).json({ message: 'RefUser and email both are required' });
+        }
 
         // Find ref user
         const refUser = await User.findOne({ clientcode: refUserClientCode });
@@ -23,7 +27,7 @@ exports.selectRefUser = async (req, res) => {
         }
 
         // Check if user is trying to set themselves as ref user
-        if (refUser._id.toString() === userId) {
+        if (refUser._id.toString() === userId.toString()) {
             return res.status(400).json({ message: 'Cannot set yourself as ref user' });
         }
 
@@ -31,6 +35,7 @@ exports.selectRefUser = async (req, res) => {
         const user = await User.findByIdAndUpdate(
             userId,
             {
+                email,
                 refUser: refUser._id,
                 refUserStatus: 'pending',
                 isRefUserApproved: false
