@@ -1,6 +1,7 @@
 const axios = require('axios');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { API_KEY, REDIRECT_URL, PROFILE_API } = process.env;
+const { API_KEY, PROFILE_API, JWT_SECRET } = process.env;
 
 exports.redirectToMotilal = (req, res) => {
     const url = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${API_KEY}`;
@@ -30,16 +31,28 @@ exports.handleCallback = async (req, res) => {
 
         const userInfo = data.data;
 
-        await User.findOneAndUpdate(
+        const user = await User.findOneAndUpdate(
             { clientcode: userInfo.clientcode },
             { ...userInfo, authtoken },
             { upsert: true, new: true }
         );
 
+        // Generate JWT token
+        const token = jwt.sign(
+            { userId: user._id, clientcode: user.clientcode },
+            JWT_SECRET,
+        );
+
         res.json({
             message: 'Login successful',
-            user: userInfo,
-            authtoken,
+            user: {
+                id: user._id,
+                name: user.name,
+                clientcode: user.clientcode,
+                refUser: user.refUser,
+                isRefUserApproved: user.isRefUserApproved
+            },
+            token,
         });
     } catch (err) {
         console.error('Error fetching profile:', err.response?.data || err.message);

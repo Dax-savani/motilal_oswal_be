@@ -7,6 +7,21 @@ const userSchema = new mongoose.Schema({
     products: [String],
     usertype: String,
     authtoken: String,
+    refUser: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
+    },
+    refUserStatus: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: null
+    },
+    email: String,
+    isRefUserApproved: {
+        type: Boolean,
+        default: false
+    }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
