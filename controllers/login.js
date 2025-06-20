@@ -14,7 +14,6 @@ exports.handleCallback = async (req, res) => {
     if (!authtoken) {
         return res.status(400).send('Missing authtoken from Motilal Oswal.');
     }
-    console.log("PROFILE_API : ",PROFILE_API)
     try {
         const response = await axios.post(PROFILE_API, {}, {
             headers: {
