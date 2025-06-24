@@ -1,7 +1,7 @@
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { API_KEY, PROFILE_API, JWT_SECRET } = process.env;
+const { PROFILE_API, JWT_SECRET } = process.env;
 
 exports.redirectToMotilal = (req, res) => {
     const { apikey } = req.query;

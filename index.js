@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
+const session = require('express-session');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const cors = require('cors');
@@ -20,11 +21,20 @@ const io = socketIo(server, {
     }
 });
 
-const { MONGO_URI, JWT_SECRET } = process.env;
+const { MONGO_URI, JWT_SECRET,SESSION_SECRET } = process.env;
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(session({
+    secret: SESSION_SECRET,
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        maxAge: 10 * 60 * 1000,
+        secure: false
+    }
+}));
 
 // Make io available to controllers
 app.set('io', io);
