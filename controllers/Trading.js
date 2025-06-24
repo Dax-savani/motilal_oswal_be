@@ -3,7 +3,28 @@ const User = require('../models/User');
 
 const { MOTILAL_ORDER_API } = process.env;
 
-// Helper function to place order via Motilal API
+const constructOrderPayload = ({ user, exchange, symboltoken, buyorsell, quantity, price, ordertype = 'MARKET' }) => {
+    return {
+        clientcode: user.clientcode || "",
+        exchange: exchange,
+        symboltoken: symboltoken,
+        buyorsell: buyorsell,
+        ordertype: ordertype,
+        producttype: 'NORMAL',
+        orderduration: 'DAY',
+        price: parseFloat(price),
+        triggerprice: 0,
+        quantityinlot: parseInt(quantity),
+        disclosedquantity: 0,
+        amoorder: 'N',
+        goodtilldate: '',
+        algoid: '',
+        tag: '',
+        participantcode: user.participantcode || ''
+    };
+};
+
+// 🔁 Helper to place order
 const placeMotilalOrder = async (authtoken, orderData) => {
     try {
         const response = await axios.post(MOTILAL_ORDER_API, orderData, {
@@ -20,74 +41,61 @@ const placeMotilalOrder = async (authtoken, orderData) => {
     }
 };
 
-// Buy Stock
+// ✅ BUY Stock
 exports.buyStock = async (req, res) => {
     try {
         const userId = req.user.id;
-        const { symbol, quantity, price, orderType, exchange } = req.body;
+        const { symboltoken, quantity, price, orderType, exchange } = req.body;
 
-        // Get user details
         const user = await User.findById(userId).populate('refUser');
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
+        if (!user) return res.status(404).json({ message: 'User not found' });
 
-        // Check if user has approved ref user
         if (!user.isRefUserApproved) {
-            return res.status(400).json({
-                message: 'Ref user approval required for trading'
-            });
+            return res.status(400).json({ message: 'Ref user approval required for trading' });
         }
 
-        // Place buy order for main user
-        const buyOrderData = {
-            symbol: symbol,
-            quantity: quantity,
-            price: price,
-            orderType: orderType || 'MARKET',
-            exchange: exchange,
-            transactionType: 'BUY'
-        };
+        const buyOrderData = constructOrderPayload({
+            user,
+            exchange,
+            symboltoken,
+            buyorsell: 'BUY',
+            quantity,
+            price,
+            ordertype: orderType
+        });
 
         const buyOrderResult = await placeMotilalOrder(user.authtoken, buyOrderData);
 
         if (buyOrderResult.status === 'SUCCESS') {
-            // Place opposite sell order for ref user
-            const sellOrderData = {
-                symbol: symbol,
-                quantity: quantity,
-                price: price,
-                orderType: orderType || 'MARKET',
-                exchange: exchange,
-                transactionType: 'SELL'
-            };
+            const sellOrderData = constructOrderPayload({
+                user: user.refUser,
+                exchange,
+                symboltoken,
+                buyorsell: 'SELL',
+                quantity,
+                price,
+                ordertype: orderType
+            });
 
             try {
-                const refUserSellResult = await placeMotilalOrder(
-                    user.refUser.authtoken,
-                    sellOrderData
-                );
+                const refUserSellResult = await placeMotilalOrder(user.refUser.authtoken, sellOrderData);
 
-                // Emit WebSocket events
                 const io = req.app.get('io');
-
-                // Notify main user
                 io.to(`user_${userId}`).emit('orderPlaced', {
                     type: 'BUY',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: buyOrderResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: buyOrderResult.uniqueorderid,
                     status: 'SUCCESS'
                 });
 
-                // Notify ref user
                 io.to(`user_${user.refUser._id}`).emit('mirrorOrderPlaced', {
                     type: 'SELL',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: refUserSellResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: refUserSellResult.uniqueorderid,
                     status: 'SUCCESS',
                     triggeredBy: {
                         name: user.name,
@@ -95,113 +103,98 @@ exports.buyStock = async (req, res) => {
                     }
                 });
 
-                res.json({
+                return res.json({
                     message: 'Buy order placed successfully',
                     userOrder: buyOrderResult,
                     refUserOrder: refUserSellResult
                 });
 
             } catch (refOrderError) {
-                // If ref user order fails, notify about partial success
                 const io = req.app.get('io');
                 io.to(`user_${userId}`).emit('orderPlaced', {
                     type: 'BUY',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: buyOrderResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: buyOrderResult.uniqueorderid,
                     status: 'SUCCESS',
                     warning: 'Ref user mirror order failed'
                 });
 
-                res.json({
+                return res.json({
                     message: 'Buy order placed but ref user mirror order failed',
                     userOrder: buyOrderResult,
                     refUserOrderError: refOrderError.message
                 });
             }
-
         } else {
-            res.status(400).json({
+            return res.status(400).json({
                 message: 'Failed to place buy order',
                 error: buyOrderResult
             });
         }
 
     } catch (error) {
-        console.error('Error in buy stock:', error);
+        console.error('Error in buyStock:', error);
         res.status(500).json({ message: 'Internal server error' });
     }
 };
 
-// Sell Stock
+// ✅ SELL Stock
 exports.sellStock = async (req, res) => {
     try {
         const userId = req.user.id;
-        const { symbol, quantity, price, orderType, exchange } = req.body;
+        const { symboltoken, quantity, price, orderType, exchange } = req.body;
 
-        // Get user details
         const user = await User.findById(userId).populate('refUser');
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
+        if (!user) return res.status(404).json({ message: 'User not found' });
 
-        // Check if user has approved ref user
         if (!user.isRefUserApproved) {
-            return res.status(400).json({
-                message: 'Ref user approval required for trading'
-            });
+            return res.status(400).json({ message: 'Ref user approval required for trading' });
         }
 
-        // Place sell order for main user
-        const sellOrderData = {
-            symbol: symbol,
-            quantity: quantity,
-            price: price,
-            orderType: orderType || 'MARKET',
-            exchange: exchange,
-            transactionType: 'SELL'
-        };
+        const sellOrderData = constructOrderPayload({
+            user,
+            exchange,
+            symboltoken,
+            buyorsell: 'SELL',
+            quantity,
+            price,
+            ordertype: orderType
+        });
 
         const sellOrderResult = await placeMotilalOrder(user.authtoken, sellOrderData);
 
         if (sellOrderResult.status === 'SUCCESS') {
-            // Place opposite buy order for ref user
-            const buyOrderData = {
-                symbol: symbol,
-                quantity: quantity,
-                price: price,
-                orderType: orderType || 'MARKET',
-                exchange: exchange,
-                transactionType: 'BUY'
-            };
+            const buyOrderData = constructOrderPayload({
+                user: user.refUser,
+                exchange,
+                symboltoken,
+                buyorsell: 'BUY',
+                quantity,
+                price,
+                ordertype: orderType
+            });
 
             try {
-                const refUserBuyResult = await placeMotilalOrder(
-                    user.refUser.authtoken,
-                    buyOrderData
-                );
+                const refUserBuyResult = await placeMotilalOrder(user.refUser.authtoken, buyOrderData);
 
-                // Emit WebSocket events
                 const io = req.app.get('io');
-
-                // Notify main user
                 io.to(`user_${userId}`).emit('orderPlaced', {
                     type: 'SELL',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: sellOrderResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: sellOrderResult.uniqueorderid,
                     status: 'SUCCESS'
                 });
 
-                // Notify ref user
                 io.to(`user_${user.refUser._id}`).emit('mirrorOrderPlaced', {
                     type: 'BUY',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: refUserBuyResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: refUserBuyResult.uniqueorderid,
                     status: 'SUCCESS',
                     triggeredBy: {
                         name: user.name,
@@ -209,26 +202,25 @@ exports.sellStock = async (req, res) => {
                     }
                 });
 
-                res.json({
+                return res.json({
                     message: 'Sell order placed successfully',
                     userOrder: sellOrderResult,
                     refUserOrder: refUserBuyResult
                 });
 
             } catch (refOrderError) {
-                // If ref user order fails, notify about partial success
                 const io = req.app.get('io');
                 io.to(`user_${userId}`).emit('orderPlaced', {
                     type: 'SELL',
-                    symbol: symbol,
-                    quantity: quantity,
-                    price: price,
-                    orderId: sellOrderResult.data?.orderId,
+                    symboltoken,
+                    quantity,
+                    price,
+                    orderId: sellOrderResult.uniqueorderid,
                     status: 'SUCCESS',
                     warning: 'Ref user mirror order failed'
                 });
 
-                res.json({
+                return res.json({
                     message: 'Sell order placed but ref user mirror order failed',
                     userOrder: sellOrderResult,
                     refUserOrderError: refOrderError.message
@@ -236,14 +228,14 @@ exports.sellStock = async (req, res) => {
             }
 
         } else {
-            res.status(400).json({
+            return res.status(400).json({
                 message: 'Failed to place sell order',
                 error: sellOrderResult
             });
         }
 
     } catch (error) {
-        console.error('Error in sell stock:', error);
+        console.error('Error in sellStock:', error);
         res.status(500).json({ message: 'Internal server error' });
     }
 };
