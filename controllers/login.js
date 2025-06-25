@@ -29,6 +29,8 @@ exports.redirectToMotilal = (req, res) => {
 };
 
 
+
+
 exports.handleCallback = async (req, res) => {
     const { authtoken, state  } = req.query;
     const loginToken = state;

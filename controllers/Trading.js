@@ -24,7 +24,6 @@ const constructOrderPayload = ({ user, exchange, symboltoken, buyorsell, quantit
     };
 };
 
-// 🔁 Helper to place order
 const placeMotilalOrder = async (authtoken, orderData) => {
     try {
         const response = await axios.post(MOTILAL_ORDER_API, orderData, {
@@ -41,7 +40,6 @@ const placeMotilalOrder = async (authtoken, orderData) => {
     }
 };
 
-// ✅ BUY Stock
 exports.buyStock = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -140,7 +138,6 @@ exports.buyStock = async (req, res) => {
     }
 };
 
-// ✅ SELL Stock
 exports.sellStock = async (req, res) => {
     try {
         const userId = req.user.id;
