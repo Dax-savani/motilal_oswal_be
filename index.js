@@ -2,13 +2,11 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
-const session = require('express-session');
 const mongoose = require('mongoose');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const cors = require('cors');
 
-// Import routes
 const loginRoutes = require('./routes/login');
 const refUserRoutes = require('./routes/refUser');
 const tradingRoutes = require('./routes/trading');
@@ -22,23 +20,12 @@ const io = socketIo(server, {
     }
 });
 
-const { MONGO_URI, JWT_SECRET,SESSION_SECRET } = process.env;
+const { MONGO_URI, JWT_SECRET } = process.env;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
-app.use(session({
-    secret: SESSION_SECRET,
-    resave: false,
-    saveUninitialized: true,
-    cookie: {
-        secure: false, // true only if using HTTPS
-        httpOnly: true,
-        sameSite: 'Lax', // important to allow cross-site redirects like Motilal
-        maxAge: 10 * 60 * 1000 // 10 minutes
-    }
-}));
+
 
 // Make io available to controllers
 app.set('io', io);
