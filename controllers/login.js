@@ -30,7 +30,8 @@ exports.redirectToMotilal = (req, res) => {
 
 
 exports.handleCallback = async (req, res) => {
-    const { authtoken, loginToken } = req.query;
+    const { authtoken, state  } = req.query;
+    const loginToken = state;
 
     if (!authtoken || !loginToken) {
         return res.status(400).send('Missing authtoken or loginToken');
