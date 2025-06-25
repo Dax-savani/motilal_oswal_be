@@ -32,15 +32,15 @@ exports.redirectToMotilal = (req, res) => {
 exports.handleCallback = async (req, res) => {
     const { authtoken, state  } = req.query;
     const loginToken = state;
-    console.log(loginToken,authtoken)
+
     if (!authtoken || !loginToken) {
         return res.status(400).send('Missing authtoken or loginToken');
     }
 
     const record = loginTokens.get(loginToken);
-    if (!record || Date.now() > record.expiresAt) {
-        return res.status(400).send('Login token expired or invalid');
-    }
+    // if (!record || Date.now() > record.expiresAt) {
+    //     return res.status(400).send('Login token expired or invalid');
+    // }
 
     const apikey = record.apikey;
 
