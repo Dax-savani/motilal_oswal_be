@@ -12,10 +12,8 @@ exports.redirectToMotilal = (req, res) => {
         return res.status(400).send('API key is required');
     }
 
-    // Generate a secure random token
     const loginToken = crypto.randomBytes(16).toString('hex');
 
-    // Store apikey mapped to this token
     loginTokens.set(loginToken, {
         apikey,
         expiresAt: Date.now() + 30 * 60 * 1000 // 30 minutes validity
