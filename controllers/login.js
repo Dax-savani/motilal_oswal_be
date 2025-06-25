@@ -16,7 +16,6 @@ exports.redirectToMotilal = (req, res) => {
 
     loginTokens.set(loginToken, {
         apikey,
-        expiresAt: Date.now() + 30 * 60 * 1000
     });
 
     const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
