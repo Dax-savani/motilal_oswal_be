@@ -18,7 +18,7 @@ exports.redirectToMotilal = (req, res) => {
     // Store apikey mapped to this token
     loginTokens.set(loginToken, {
         apikey,
-        expiresAt: Date.now() + 5 * 60 * 1000 // 5 minutes validity
+        expiresAt: Date.now() + 30 * 60 * 1000 // 5 minutes validity
     });
 
     const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
@@ -32,7 +32,7 @@ exports.redirectToMotilal = (req, res) => {
 exports.handleCallback = async (req, res) => {
     const { authtoken, state  } = req.query;
     const loginToken = state;
-
+    console.log(loginToken,authtoken)
     if (!authtoken || !loginToken) {
         return res.status(400).send('Missing authtoken or loginToken');
     }
