@@ -27,10 +27,8 @@ app.use(express.json());
 app.use(cookieParser());
 
 
-// Make io available to controllers
 app.set('io', io);
 
-// DB Connection
 mongoose.connect(MONGO_URI)
     .then(() => console.log('MongoDB Connected'))
     .catch(err => console.error('MongoDB Connection Failed:', err));
@@ -53,7 +51,6 @@ const authenticateSocket = (socket, next) => {
     }
 };
 
-// WebSocket connection handling
 io.use(authenticateSocket);
 
 io.on('connection', (socket) => {
@@ -80,12 +77,10 @@ io.on('connection', (socket) => {
     });
 });
 
-// Routes
 app.use('/api/auth', loginRoutes);
 app.use('/api/ref-user', refUserRoutes);
 app.use('/api/trading', tradingRoutes);
 
-// Health check endpoint
 app.get('/health', (req, res) => {
     res.json({
         message: 'Trading API Server is running',
@@ -93,18 +88,15 @@ app.get('/health', (req, res) => {
     });
 });
 
-// Error handling middleware
 app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(500).json({ message: 'Something went wrong!' });
 });
 
-// 404 handler
 app.use('*', (req, res) => {
     res.status(404).json({ message: 'Route not found' });
 });
 
-// Server
 const PORT = process.env.PORT || 8080;
 server.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
