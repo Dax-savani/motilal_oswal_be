@@ -21,13 +21,10 @@ exports.redirectToMotilal = (req, res) => {
         expiresAt: Date.now() + 5 * 60 * 1000 // 5 minutes validity
     });
 
-    const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&loginToken=${loginToken}`;
+    const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
 
-    // You can’t actually send loginToken to Motilal and get it back,
-    // so we’ll use a query param to store it in *our* redirect URL instead
-    const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback?loginToken=${loginToken}`;
+    const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&redirectUrl=${encodeURIComponent(callbackRedirect)}&state=${loginToken}`;
 
-    // This is a workaround: after login, user comes back with authtoken and loginToken
     res.redirect(redirectUrl + `&redirectUrl=${encodeURIComponent(callbackRedirect)}`);
 };
 
