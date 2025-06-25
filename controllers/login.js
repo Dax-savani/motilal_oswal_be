@@ -16,7 +16,7 @@ exports.redirectToMotilal = (req, res) => {
 
     loginTokens.set(loginToken, {
         apikey,
-        expiresAt: Date.now() + 30 * 60 * 1000 // 30 minutes validity
+        expiresAt: Date.now() + 30 * 60 * 1000
     });
 
     const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
@@ -38,9 +38,10 @@ exports.handleCallback = async (req, res) => {
     }
 
     const record = loginTokens.get(loginToken);
-    if (!record || Date.now() > record.expiresAt) {
-        return res.status(400).send('Login token expired or invalid');
-    }
+    console.log(record)
+    // if (!record || Date.now() > record.expiresAt) {
+    //     return res.status(400).send('Login token expired or invalid');
+    // }
 
     const apikey = record.apikey;
 
