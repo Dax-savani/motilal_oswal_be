@@ -24,12 +24,19 @@ const constructOrderPayload = ({ user, exchange, symboltoken, buyorsell, quantit
     };
 };
 
-const placeMotilalOrder = async (authtoken, orderData) => {
+const placeMotilalOrder = async (authtoken, orderData, apiKey) => {
     try {
         const response = await axios.post(MOTILAL_ORDER_API, orderData, {
             headers: {
                 'Accept': 'application/json',
+                'User-Agent': 'MOSL/V.1.0.0',
                 'Authorization': authtoken,
+                'apikey': apiKey,
+                'apisecretkey': '9e16796b-ef5b-49aa-bb1a-4c24a51f32f8',
+                'macaddress': '00:50:56:BD:F4:0B',
+                'clientlocalip': '127.0.0.1',
+                'clientpublicip': '1.2.3.4',
+                'sourceid': 'web',
                 'Content-Type': 'application/json'
             }
         });
@@ -40,6 +47,7 @@ const placeMotilalOrder = async (authtoken, orderData) => {
     }
 };
 
+
 exports.buyStock = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -48,9 +56,9 @@ exports.buyStock = async (req, res) => {
         const user = await User.findById(userId).populate('refUser');
         if (!user) return res.status(404).json({ message: 'User not found' });
 
-        if (!user.isRefUserApproved) {
-            return res.status(400).json({ message: 'Ref user approval required for trading' });
-        }
+        // if (!user.isRefUserApproved) {
+        //     return res.status(400).json({ message: 'Ref user approval required for trading' });
+        // }
 
         const buyOrderData = constructOrderPayload({
             user,
@@ -62,7 +70,7 @@ exports.buyStock = async (req, res) => {
             ordertype: orderType
         });
 
-        const buyOrderResult = await placeMotilalOrder(user.authtoken, buyOrderData);
+        const buyOrderResult = await placeMotilalOrder(user.authtoken, buyOrderData, user.apikey);
 
         if (buyOrderResult.status === 'SUCCESS') {
             const sellOrderData = constructOrderPayload({
@@ -76,7 +84,7 @@ exports.buyStock = async (req, res) => {
             });
 
             try {
-                const refUserSellResult = await placeMotilalOrder(user.refUser.authtoken, sellOrderData);
+                const refUserSellResult = await placeMotilalOrder(user.refUser.authtoken, sellOrderData, user.refUser.apikey);
 
                 const io = req.app.get('io');
                 io.to(`user_${userId}`).emit('orderPlaced', {
@@ -160,7 +168,7 @@ exports.sellStock = async (req, res) => {
             ordertype: orderType
         });
 
-        const sellOrderResult = await placeMotilalOrder(user.authtoken, sellOrderData);
+        const sellOrderResult = await placeMotilalOrder(user.authtoken, sellOrderData, user.apikey);
 
         if (sellOrderResult.status === 'SUCCESS') {
             const buyOrderData = constructOrderPayload({
@@ -174,7 +182,7 @@ exports.sellStock = async (req, res) => {
             });
 
             try {
-                const refUserBuyResult = await placeMotilalOrder(user.refUser.authtoken, buyOrderData);
+                const refUserBuyResult = await placeMotilalOrder(user.refUser.authtoken, buyOrderData, user.refUser.apikey);
 
                 const io = req.app.get('io');
                 io.to(`user_${userId}`).emit('orderPlaced', {

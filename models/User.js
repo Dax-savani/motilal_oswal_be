@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
     products: [String],
     usertype: String,
     authtoken: String,
+    apikey: String,
     role: {
         type: String,
         enum: ['admin', 'user'],
