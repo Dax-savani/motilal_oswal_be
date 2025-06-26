@@ -1,14 +1,10 @@
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const User = require('../models/User');
 const { PROFILE_API, JWT_SECRET } = process.env;
 
-// In-memory store to map loginToken → apikey (expires in 5 mins)
-const loginTokens = new Map();
-
 exports.motilalLogin = {
-
+    // 🔐 Step 1: Redirect to Motilal Login
     redirectToMotilal: (req, res) => {
         const { apikey } = req.query;
 
@@ -16,35 +12,29 @@ exports.motilalLogin = {
             return res.status(400).send('API key is required');
         }
 
-        const loginToken = crypto.randomBytes(16).toString('hex');
-
-        // Store the API key with expiry
-        loginTokens.set(loginToken, {
-            apikey,
-        });
+        const encodedState = Buffer.from(encodeURIComponent(apikey)).toString('base64');
 
         const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
 
-        const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&redirectUrl=${encodeURIComponent(callbackRedirect)}&state=${loginToken}`;
+        const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&redirectUrl=${encodeURIComponent(callbackRedirect)}&state=${encodedState}`;
 
         res.redirect(redirectUrl);
     },
 
-    // 🔄 2. Handle Callback After Login
+    // 🔄 Step 2: Handle Callback
     handleCallback: async (req, res) => {
-        const { authtoken, state: apikey } = req.query;
+        const { authtoken, state } = req.query;
 
-        if (!authtoken || !apikey) {
-            return res.status(400).send('Missing authtoken or apikey');
+        if (!authtoken || !state) {
+            return res.status(400).send('Missing authtoken or state');
         }
 
-        // const record = loginTokens.get(loginToken);
-
-        // if (!record || Date.now() > record.expiresAt) {
-        //     return res.status(400).send('Login token expired or invalid');
-        // }
-
-        // const apikey = record.apikey;
+        let apikey;
+        try {
+            apikey = decodeURIComponent(Buffer.from(state, 'base64').toString('utf-8'));
+        } catch (err) {
+            return res.status(400).send('Invalid state parameter');
+        }
 
         try {
             const response = await axios.post(PROFILE_API, {}, {
@@ -53,11 +43,11 @@ exports.motilalLogin = {
                     Authorization: authtoken,
                     'User-Agent': 'MOSL/V.1.0.0',
                     apikey,
-                    sourceid: "web",
-                    macaddress: "00:50:56:BD:F4:0B",
-                    clientlocalip: "127.0.0.1",
-                    clientpublicip: "1.2.3.4"
-                },
+                    sourceid: 'web',
+                    macaddress: '00:50:56:BD:F4:0B',
+                    clientlocalip: '127.0.0.1',
+                    clientpublicip: '1.2.3.4'
+                }
             });
 
             const data = response.data;
@@ -70,11 +60,7 @@ exports.motilalLogin = {
 
             const user = await User.findOneAndUpdate(
                 { clientcode: userInfo.clientcode },
-                {
-                    ...userInfo,
-                    authtoken,
-                    apikey
-                },
+                { ...userInfo, authtoken, apikey },
                 { upsert: true, new: true }
             );
 
@@ -82,8 +68,6 @@ exports.motilalLogin = {
                 { userId: user._id, clientcode: user.clientcode },
                 JWT_SECRET
             );
-
-            loginTokens.delete(loginToken); // Cleanup after success
 
             res.json({
                 message: 'Login successful',
@@ -94,7 +78,7 @@ exports.motilalLogin = {
                     refUser: user.refUser,
                     isRefUserApproved: user.isRefUserApproved
                 },
-                token,
+                token
             });
 
         } catch (err) {
