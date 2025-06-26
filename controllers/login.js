@@ -21,7 +21,6 @@ exports.motilalLogin = {
         // Store the API key with expiry
         loginTokens.set(loginToken, {
             apikey,
-            expiresAt: Date.now() + 30 * 60 * 1000
         });
 
         const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
@@ -33,19 +32,19 @@ exports.motilalLogin = {
 
     // 🔄 2. Handle Callback After Login
     handleCallback: async (req, res) => {
-        const { authtoken, state: loginToken } = req.query;
+        const { authtoken, state: apikey } = req.query;
 
-        if (!authtoken || !loginToken) {
-            return res.status(400).send('Missing authtoken or loginToken');
+        if (!authtoken || !apikey) {
+            return res.status(400).send('Missing authtoken or apikey');
         }
 
-        const record = loginTokens.get(loginToken);
+        // const record = loginTokens.get(loginToken);
 
-        if (!record || Date.now() > record.expiresAt) {
-            return res.status(400).send('Login token expired or invalid');
-        }
+        // if (!record || Date.now() > record.expiresAt) {
+        //     return res.status(400).send('Login token expired or invalid');
+        // }
 
-        const apikey = record.apikey;
+        // const apikey = record.apikey;
 
         try {
             const response = await axios.post(PROFILE_API, {}, {
