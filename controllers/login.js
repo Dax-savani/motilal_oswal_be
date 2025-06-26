@@ -12,28 +12,19 @@ exports.motilalLogin = {
             return res.status(400).send('API key is required');
         }
 
-        const encodedState = Buffer.from(encodeURIComponent(apikey)).toString('base64');
-
         const callbackRedirect = `https://motilal-oswal-be.onrender.com/api/auth/callback`;
 
-        const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&redirectUrl=${encodeURIComponent(callbackRedirect)}&state=${encodedState}`;
+        const redirectUrl = `https://invest.motilaloswal.com/OpenAPI/Login.aspx?apikey=${apikey}&redirectUrl=${encodeURIComponent(callbackRedirect)}&state=${apikey}`;
 
         res.redirect(redirectUrl);
     },
 
     // 🔄 Step 2: Handle Callback
     handleCallback: async (req, res) => {
-        const { authtoken, state } = req.query;
+        const { authtoken, state: apikey } = req.query;
 
-        if (!authtoken || !state) {
-            return res.status(400).send('Missing authtoken or state');
-        }
-
-        let apikey;
-        try {
-            apikey = decodeURIComponent(Buffer.from(state, 'base64').toString('utf-8'));
-        } catch (err) {
-            return res.status(400).send('Invalid state parameter');
+        if (!authtoken || !apikey) {
+            return res.status(400).send('Missing authtoken or apikey');
         }
 
         try {
