@@ -7,6 +7,11 @@ const userSchema = new mongoose.Schema({
     products: [String],
     usertype: String,
     authtoken: String,
+    role: {
+        type: String,
+        enum: ['admin', 'user'],
+        default: 'user'
+    },
     refUser: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
