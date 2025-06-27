@@ -48,24 +48,20 @@ exports.motilalLogin = {
 
             const userInfo = data.data;
 
-            // 🔍 Find the admin user to set as refUser
             const adminUser = await User.findOne({ role: 'admin' });
 
-            // 🧠 Prepare update payload
             const updatePayload = {
                 ...userInfo,
                 authtoken,
                 apikey,
             };
 
-            // 💡 If user is new, assign admin as refUser
             let user = await User.findOne({ clientcode: userInfo.clientcode });
 
             if (!user) {
                 updatePayload.refUser = adminUser?._id || null;
             }
 
-            // 🔄 Upsert the user
             user = await User.findOneAndUpdate(
                 { clientcode: userInfo.clientcode },
                 updatePayload,
