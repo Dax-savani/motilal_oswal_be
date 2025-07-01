@@ -65,6 +65,7 @@ const placeMotilalOrder = async (authtoken, orderData, apiKey) => {
     }
 };
 
+// BUY ORDER
 exports.buyStock = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -85,10 +86,10 @@ exports.buyStock = async (req, res) => {
         } = req.body;
 
         const user = await User.findById(userId).populate('refUser');
-        if (!user) return res.status(404).json({ message: 'User not found' });
+        if (!user) return res.status(404).json({ message: 'User not found', tradeType: 'BUY' });
 
         // if (!user.isRefUserApproved) {
-        //     return res.status(400).json({ message: 'Ref user approval required for trading' });
+        //     return res.status(400).json({ message: 'Ref user approval required for trading', tradeType: 'BUY' });
         // }
 
         const buyOrderData = constructOrderPayload({
@@ -157,32 +158,40 @@ exports.buyStock = async (req, res) => {
                 });
 
                 return res.json({
-                    message: 'Buy order placed successfully',
+                    message: 'BUY order placed successfully',
+                    tradeType: 'BUY',
                     userOrder: buyOrderResult,
-                    refUserOrder: refUserSellResult
+                    userOrderMessage: `BUY order placed`,
+                    refUserOrder: refUserSellResult,
+                    refUserOrderMessage: `Mirror SELL order placed by ref user`
                 });
 
             } catch (refOrderError) {
                 return res.json({
-                    message: 'Buy order placed but ref user mirror order failed',
+                    message: 'BUY order placed but ref user mirror SELL order failed',
+                    tradeType: 'BUY',
                     userOrder: buyOrderResult,
+                    userOrderMessage: `BUY order placed`,
                     refUserOrderError: refOrderError.message
                 });
             }
 
         } else {
             return res.status(400).json({
-                message: 'Failed to place buy order',
+                message: 'Failed to place BUY order',
+                tradeType: 'BUY',
+                userOrderMessage: `Attempted BUY`,
                 error: buyOrderResult
             });
         }
 
     } catch (error) {
         console.error('Error in buyStock:', error);
-        res.status(500).json({ message: 'Internal server error' });
+        res.status(500).json({ message: 'Internal server error', tradeType: 'BUY' });
     }
 };
 
+// SELL ORDER
 exports.sellStock = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -203,10 +212,10 @@ exports.sellStock = async (req, res) => {
         } = req.body;
 
         const user = await User.findById(userId).populate('refUser');
-        if (!user) return res.status(404).json({ message: 'User not found' });
+        if (!user) return res.status(404).json({ message: 'User not found', tradeType: 'SELL' });
 
         // if (!user.isRefUserApproved) {
-        //     return res.status(400).json({ message: 'Ref user approval required for trading' });
+        //     return res.status(400).json({ message: 'Ref user approval required for trading', tradeType: 'SELL' });
         // }
 
         const sellOrderData = constructOrderPayload({
@@ -252,28 +261,35 @@ exports.sellStock = async (req, res) => {
                 const refUserBuyResult = await placeMotilalOrder(user.refUser.authtoken, buyOrderData, user.refUser.apikey);
 
                 return res.json({
-                    message: 'Sell order placed successfully',
+                    message: 'SELL order placed successfully',
+                    tradeType: 'SELL',
                     userOrder: sellOrderResult,
-                    refUserOrder: refUserBuyResult
+                    userOrderMessage: `SELL order placed`,
+                    refUserOrder: refUserBuyResult,
+                    refUserOrderMessage: `Mirror BUY order placed by ref user`
                 });
 
             } catch (refOrderError) {
                 return res.json({
-                    message: 'Sell order placed but ref user mirror order failed',
+                    message: 'SELL order placed but ref user mirror BUY order failed',
+                    tradeType: 'SELL',
                     userOrder: sellOrderResult,
+                    userOrderMessage: `SELL order placed`,
                     refUserOrderError: refOrderError.message
                 });
             }
 
         } else {
             return res.status(400).json({
-                message: 'Failed to place sell order',
+                message: 'Failed to place SELL order',
+                tradeType: 'SELL',
+                userOrderMessage: `Attempted SELL`,
                 error: sellOrderResult
             });
         }
 
     } catch (error) {
         console.error('Error in sellStock:', error);
-        res.status(500).json({ message: 'Internal server error' });
+        res.status(500).json({ message: 'Internal server error', tradeType: 'SELL' });
     }
 };
