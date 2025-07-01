@@ -214,9 +214,9 @@ exports.sellStock = async (req, res) => {
         const user = await User.findById(userId).populate('refUser');
         if (!user) return res.status(404).json({ message: 'User not found', tradeType: 'SELL' });
 
-        // if (!user.isRefUserApproved) {
-        //     return res.status(400).json({ message: 'Ref user approval required for trading', tradeType: 'SELL' });
-        // }
+        if (!user.isRefUserApproved) {
+            return res.status(400).json({ message: 'Ref user approval required for trading', tradeType: 'SELL' });
+        }
 
         const sellOrderData = constructOrderPayload({
             user,
