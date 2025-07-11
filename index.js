@@ -56,7 +56,7 @@ io.use(authenticateSocket);
 io.on('connection', (socket) => {
     console.log(`User connected: ${socket.clientcode} (${socket.userId})`);
 
-    // Join user to their personal room
+    // Join user to their personal roommm
     socket.join(`user_${socket.userId}`);
 
     // Handle ref user approval request
