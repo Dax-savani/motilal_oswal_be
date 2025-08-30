@@ -65,12 +65,10 @@ io.on('connection', (socket) => {
         console.log('Ref user approval requested:', data);
     });
 
-    // Handle disconnection
     socket.on('disconnect', () => {
         console.log(`User disconnected: ${socket.clientcode}`);
     });
 
-    // Send welcome message
     socket.emit('connected', {
         message: 'Connected to trading system',
         userId: socket.userId
