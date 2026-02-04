@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const cors = require('cors');
-//testt
+//test
 const loginRoutes = require('./routes/login');
 const refUserRoutes = require('./routes/refUser');
 const tradingRoutes = require('./routes/trading');
