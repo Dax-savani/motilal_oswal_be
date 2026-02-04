@@ -10,7 +10,7 @@ const cors = require('cors');
 const loginRoutes = require('./routes/login');
 const refUserRoutes = require('./routes/refUser');
 const tradingRoutes = require('./routes/trading');
-
+  
 const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
